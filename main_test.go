@@ -17,27 +17,31 @@ func TestRun(t *testing.T) {
 s(100000002,1,'dog',n,1,3).
 s(100000003,1,'run',v,1,3).`
 
-	dictFile, err := os.CreateTemp("", "test_dict*.pl")
+	dictFile, err := os.CreateTemp(t.TempDir(), "test_dict*.pl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove(dictFile.Name())
+
 	if _, err := dictFile.Write([]byte(dictContent)); err != nil {
 		t.Fatal(err)
 	}
-	dictFile.Close()
+	if err := dictFile.Close(); err != nil {
+		t.Fatal(err)
+	}
 
 	// Create temporary puzzle file
 	puzzleContent := "ca\nt"
-	puzzleFile, err := os.CreateTemp("", "test_puzzle*.txt")
+	puzzleFile, err := os.CreateTemp(t.TempDir(), "test_puzzle*.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove(puzzleFile.Name())
+
 	if _, err := puzzleFile.Write([]byte(puzzleContent)); err != nil {
 		t.Fatal(err)
 	}
-	puzzleFile.Close()
+	if err := puzzleFile.Close(); err != nil {
+		t.Fatal(err)
+	}
 
 	t.Run("successful run", func(t *testing.T) {
 		var buf bytes.Buffer
@@ -84,12 +88,14 @@ s(100000003,1,'run',v,1,3).`
 	})
 
 	t.Run("empty puzzle file", func(t *testing.T) {
-		emptyPuzzle, err := os.CreateTemp("", "empty_puzzle*.txt")
+		emptyPuzzle, err := os.CreateTemp(t.TempDir(), "empty_puzzle*.txt")
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer os.Remove(emptyPuzzle.Name())
-		emptyPuzzle.Close()
+
+		if err := emptyPuzzle.Close(); err != nil {
+			t.Fatal(err)
+		}
 
 		var buf bytes.Buffer
 		err = run(dictFile.Name(), emptyPuzzle.Name(), false, &buf)
@@ -157,11 +163,10 @@ s(100000003,1,'run',v,1,3).
 s(100000004,1,'PROPER',n,1,6).
 s(100000005,1,'test word',n,1,9).`
 
-	tmpfile, err := os.CreateTemp("", "test_dict*.pl")
+	tmpfile, err := os.CreateTemp(t.TempDir(), "test_dict*.pl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove(tmpfile.Name())
 
 	if _, err := tmpfile.Write([]byte(content)); err != nil {
 		t.Fatal(err)
@@ -211,11 +216,10 @@ s(invalid format
 s(100000001,1,'valid',n,1,5).
 another invalid line`
 
-	tmpfile, err := os.CreateTemp("", "test_dict*.pl")
+	tmpfile, err := os.CreateTemp(t.TempDir(), "test_dict*.pl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove(tmpfile.Name())
 
 	if _, err := tmpfile.Write([]byte(content)); err != nil {
 		t.Fatal(err)
@@ -375,7 +379,9 @@ func TestCheckInTrie(t *testing.T) {
 
 	checkInTrie(trie, permutations, false)
 
-	w.Close()
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
 	os.Stdout = oldStdout
 
 	buf, _ := io.ReadAll(r)
@@ -430,11 +436,10 @@ s(100000002,1,'fly',n,1,3).
 s(100000003,1,'make',v,1,4).
 s(100000004,1,'run',v,1,3).`
 
-	tmpfile, err := os.CreateTemp("", "test_dict*.pl")
+	tmpfile, err := os.CreateTemp(t.TempDir(), "test_dict*.pl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove(tmpfile.Name())
 
 	if _, err := tmpfile.Write([]byte(content)); err != nil {
 		t.Fatal(err)
@@ -481,11 +486,10 @@ s(100000004,1,'test_word',n,1,9).
 invalid line without proper format
 s(100000005,1,'valid',a,1,5).`
 
-	tmpfile, err := os.CreateTemp("", "test_regex*.pl")
+	tmpfile, err := os.CreateTemp(t.TempDir(), "test_regex*.pl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove(tmpfile.Name())
 
 	if _, err := tmpfile.Write([]byte(content)); err != nil {
 		t.Fatal(err)
@@ -625,7 +629,9 @@ func TestPrintHelp(t *testing.T) {
 
 	printHelp()
 
-	w.Close()
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
 	os.Stdout = oldStdout
 
 	buf, _ := io.ReadAll(r)
@@ -662,7 +668,9 @@ func TestCheckInTrie_WithDebug(t *testing.T) {
 
 	checkInTrie(trie, permutations, true)
 
-	w.Close()
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
 	os.Stdout = oldStdout
 
 	buf, _ := io.ReadAll(r)
@@ -682,11 +690,10 @@ func TestLoadDictionary_WithDebug(t *testing.T) {
 invalid line
 s(100000002,1,'word',v,1,4).`
 
-	tmpfile, err := os.CreateTemp("", "test_dict*.pl")
+	tmpfile, err := os.CreateTemp(t.TempDir(), "test_dict*.pl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove(tmpfile.Name())
 
 	if _, err := tmpfile.Write([]byte(content)); err != nil {
 		t.Fatal(err)
@@ -703,7 +710,9 @@ s(100000002,1,'word',v,1,4).`
 	trie := NewTrieNode()
 	wordCount, err := loadDictionary(tmpfile.Name(), trie, true)
 
-	w.Close()
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
 	os.Stdout = oldStdout
 
 	if err != nil {
@@ -827,11 +836,10 @@ func TestIntegration_EndToEnd(t *testing.T) {
 s(100000002,1,'dog',n,1,3).
 s(100000003,1,'at',n,1,2).`
 
-	dictFile, err := os.CreateTemp("", "test_dict*.pl")
+	dictFile, err := os.CreateTemp(t.TempDir(), "test_dict*.pl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove(dictFile.Name())
 
 	if _, err := dictFile.Write([]byte(dictContent)); err != nil {
 		t.Fatal(err)
@@ -843,11 +851,10 @@ s(100000003,1,'at',n,1,2).`
 	// Create a temporary puzzle file
 	puzzleContent := "c\na\nt"
 
-	puzzleFile, err := os.CreateTemp("", "test_puzzle*.txt")
+	puzzleFile, err := os.CreateTemp(t.TempDir(), "test_puzzle*.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove(puzzleFile.Name())
 
 	if _, err := puzzleFile.Write([]byte(puzzleContent)); err != nil {
 		t.Fatal(err)
@@ -872,7 +879,11 @@ s(100000003,1,'at',n,1,2).`
 	if err != nil {
 		t.Fatalf("Failed to open puzzle file: %v", err)
 	}
-	defer pFile.Close()
+	defer func() {
+		if err := pFile.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
 
 	scanner := bufio.NewScanner(pFile)
 	var tiles []string
@@ -914,11 +925,10 @@ s(100000003,1,'adj',a,1,3).
 s(100000004,1,'adv',r,1,3).
 s(100000005,1,'sat',s,1,3).`
 
-	tmpfile, err := os.CreateTemp("", "test_dict*.pl")
+	tmpfile, err := os.CreateTemp(t.TempDir(), "test_dict*.pl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove(tmpfile.Name())
 
 	if _, err := tmpfile.Write([]byte(content)); err != nil {
 		t.Fatal(err)
@@ -967,7 +977,9 @@ func TestCheckInTrie_EmptyPermutations(t *testing.T) {
 
 	checkInTrie(trie, []string{}, false)
 
-	w.Close()
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
 	os.Stdout = oldStdout
 
 	buf, _ := io.ReadAll(r)
@@ -1009,11 +1021,10 @@ func TestGeneratePlural_AllEndings(t *testing.T) {
 func TestLoadDictionary_ScannerError(t *testing.T) {
 	// Test with a file that will cause scanner error
 	// Create a file with very long line that exceeds scanner buffer
-	tmpfile, err := os.CreateTemp("", "test_dict*.pl")
+	tmpfile, err := os.CreateTemp(t.TempDir(), "test_dict*.pl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove(tmpfile.Name())
 
 	// Write a normal entry
 	content := "s(100000001,1,'test',n,1,4).\n"
@@ -1107,11 +1118,10 @@ s(100000002,1,'UPPER',n,1,5).
 s(100000003,1,'lower',n,1,5).
 s(100000004,1,'MiXeD',n,1,5).`
 
-	tmpfile, err := os.CreateTemp("", "test_dict*.pl")
+	tmpfile, err := os.CreateTemp(t.TempDir(), "test_dict*.pl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove(tmpfile.Name())
 
 	if _, err := tmpfile.Write([]byte(content)); err != nil {
 		t.Fatal(err)

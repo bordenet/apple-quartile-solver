@@ -109,12 +109,16 @@ func generateVerbForms(word string) (past, participle string) {
 //   - debug: if true, prints verbose parsing information
 //
 // Returns the number of words loaded and any error encountered.
-func loadDictionary(dictionaryPath string, trie *TrieNode, debug bool) (int, error) {
+func loadDictionary(dictionaryPath string, trie *TrieNode, debug bool) (count int, err error) {
 	dictionaryFile, err := os.Open(dictionaryPath)
 	if err != nil {
 		return 0, fmt.Errorf("opening dictionary file: %w", err)
 	}
-	defer dictionaryFile.Close()
+	defer func() {
+		if closeErr := dictionaryFile.Close(); err == nil && closeErr != nil {
+			err = fmt.Errorf("closing %s: %w", dictionaryFile.Name(), closeErr)
+		}
+	}()
 
 	scanner := bufio.NewScanner(dictionaryFile)
 	wordCount := 0
@@ -270,7 +274,7 @@ func printHelp() {
 
 // run executes the main application logic with the given parameters.
 // It returns an error if any step fails, allowing for testable error handling.
-func run(dictionaryPath, puzzlePath string, debug bool, w io.Writer) error {
+func run(dictionaryPath, puzzlePath string, debug bool, w io.Writer) (err error) {
 	// Validate input files exist
 	if _, err := os.Stat(dictionaryPath); os.IsNotExist(err) {
 		return fmt.Errorf("dictionary file not found: %s", dictionaryPath)
@@ -283,7 +287,9 @@ func run(dictionaryPath, puzzlePath string, debug bool, w io.Writer) error {
 	startTime := time.Now()
 
 	if !debug {
-		fmt.Fprintln(w, "Loading dictionary from:", dictionaryPath)
+		if _, err := fmt.Fprintln(w, "Loading dictionary from:", dictionaryPath); err != nil {
+			return fmt.Errorf("writing progress: %w", err)
+		}
 	}
 
 	trie := NewTrieNode()
@@ -294,7 +300,9 @@ func run(dictionaryPath, puzzlePath string, debug bool, w io.Writer) error {
 
 	if debug {
 		loadDuration := time.Since(startTime)
-		fmt.Fprintf(w, "Loaded %d words into trie in %v\n", wordCount, loadDuration)
+		if _, err := fmt.Fprintf(w, "Loaded %d words into trie in %v\n", wordCount, loadDuration); err != nil {
+			return fmt.Errorf("writing progress: %w", err)
+		}
 	}
 
 	// Read puzzle file
@@ -302,7 +310,11 @@ func run(dictionaryPath, puzzlePath string, debug bool, w io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("opening puzzle file %s: %w", puzzlePath, err)
 	}
-	defer puzzleFile.Close()
+	defer func() {
+		if closeErr := puzzleFile.Close(); err == nil && closeErr != nil {
+			err = fmt.Errorf("closing %s: %w", puzzleFile.Name(), closeErr)
+		}
+	}()
 
 	var tiles []string
 	scanner := bufio.NewScanner(puzzleFile)
