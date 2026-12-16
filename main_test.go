@@ -11,6 +11,27 @@ import (
 	"testing"
 )
 
+func TestCloseInput(t *testing.T) {
+	f, err := os.CreateTemp(t.TempDir(), "input")
+	if err != nil {
+		t.Fatal(err)
+	}
+	closeInput(f, &err)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	closeInput(f, &err)
+	if !errors.Is(err, os.ErrClosed) || !strings.Contains(err.Error(), f.Name()) {
+		t.Fatalf("expected close error with file name, got %v", err)
+	}
+	err = io.ErrUnexpectedEOF
+	closeInput(f, &err)
+	if err != io.ErrUnexpectedEOF {
+		t.Fatalf("lost earlier error: %v", err)
+	}
+}
+
 // TestRun tests the run function with various scenarios.
 func TestRun(t *testing.T) {
 	// Create temporary dictionary file

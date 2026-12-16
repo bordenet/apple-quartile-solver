@@ -99,6 +99,13 @@ func generateVerbForms(word string) (past, participle string) {
 	return past, participle
 }
 
+// closeInput reports a close failure unless an earlier operation already failed.
+func closeInput(file *os.File, result *error) {
+	if err := file.Close(); err != nil && *result == nil {
+		*result = fmt.Errorf("closing %s: %w", file.Name(), err)
+	}
+}
+
 // loadDictionary loads words from a WordNet Prolog file into the trie.
 // It parses the WordNet synset format and generates common word forms
 // (plurals for nouns, past tense and participles for verbs).
@@ -114,11 +121,7 @@ func loadDictionary(dictionaryPath string, trie *TrieNode, debug bool) (count in
 	if err != nil {
 		return 0, fmt.Errorf("opening dictionary file: %w", err)
 	}
-	defer func() {
-		if closeErr := dictionaryFile.Close(); err == nil && closeErr != nil {
-			err = fmt.Errorf("closing %s: %w", dictionaryFile.Name(), closeErr)
-		}
-	}()
+	defer closeInput(dictionaryFile, &err)
 
 	scanner := bufio.NewScanner(dictionaryFile)
 	wordCount := 0
@@ -310,11 +313,7 @@ func run(dictionaryPath, puzzlePath string, debug bool, w io.Writer) (err error)
 	if err != nil {
 		return fmt.Errorf("opening puzzle file %s: %w", puzzlePath, err)
 	}
-	defer func() {
-		if closeErr := puzzleFile.Close(); err == nil && closeErr != nil {
-			err = fmt.Errorf("closing %s: %w", puzzleFile.Name(), closeErr)
-		}
-	}()
+	defer closeInput(puzzleFile, &err)
 
 	var tiles []string
 	scanner := bufio.NewScanner(puzzleFile)
