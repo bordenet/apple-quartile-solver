@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"flag"
 	"io"
 	"os"
@@ -62,6 +63,22 @@ s(100000003,1,'run',v,1,3).`
 		}
 		if !strings.Contains(buf.String(), "Loaded") {
 			t.Error("Expected debug output to contain 'Loaded'")
+		}
+	})
+
+	t.Run("progress write failure", func(t *testing.T) {
+		reader, writer := io.Pipe()
+		if err := reader.Close(); err != nil {
+			t.Fatal(err)
+		}
+		for _, debug := range []bool{false, true} {
+			err := run(dictFile.Name(), puzzleFile.Name(), debug, writer)
+			if !errors.Is(err, io.ErrClosedPipe) {
+				t.Errorf("debug=%t: expected closed pipe, got %v", debug, err)
+			}
+		}
+		if err := writer.Close(); err != nil {
+			t.Fatal(err)
 		}
 	})
 
