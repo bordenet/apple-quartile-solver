@@ -17,10 +17,10 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       
     - name: Set up Go
-      uses: actions/setup-go@v5
+      uses: actions/setup-go@v7
       with:
         go-version: '1.21'
         
@@ -31,7 +31,7 @@ jobs:
       run: go vet ./...
 
     - name: Run golangci-lint
-      uses: golangci/golangci-lint-action@v4
+      uses: golangci/golangci-lint-action@v9
       with:
         version: latest
         args: --timeout=5m
@@ -54,7 +54,7 @@ jobs:
       run: ./test_e2e.sh
 
     - name: Upload coverage to Codecov
-      uses: codecov/codecov-action@v4
+      uses: codecov/codecov-action@v7
       with:
         files: ./coverage.out
         flags: go
@@ -79,10 +79,10 @@ jobs:
         
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       
     - name: Set up Go
-      uses: actions/setup-go@v5
+      uses: actions/setup-go@v7
       with:
         go-version: '1.21'
         
@@ -98,10 +98,10 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v7
       with:
         python-version: '3.11'
         
@@ -129,7 +129,7 @@ jobs:
       run: python -c "import app; print('✅ Streamlit app imports successfully')"
 
     - name: Upload Python coverage
-      uses: codecov/codecov-action@v4
+      uses: codecov/codecov-action@v7
       with:
         files: ./streamlit_app/coverage.xml
         flags: python
@@ -143,12 +143,12 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       
     - name: Set up Flutter
       uses: subosito/flutter-action@v2
       with:
-        flutter-version: '3.27.1'
+        flutter-version: '3.50.3'
         channel: 'stable'
         
     - name: Install dependencies
@@ -171,6 +171,7 @@ jobs:
       run: flutter analyze
 
     - name: Run tests
+      if: hashFiles('quartile_solver_web/test/**/*_test.dart') != ''
       working-directory: quartile_solver_web
       run: flutter test --coverage
       continue-on-error: true
@@ -180,7 +181,8 @@ jobs:
       run: flutter build web --release
 
     - name: Upload Flutter coverage
-      uses: codecov/codecov-action@v4
+      if: hashFiles('quartile_solver_web/test/**/*_test.dart') != ''
+      uses: codecov/codecov-action@v7
       with:
         files: ./quartile_solver_web/coverage/lcov.info
         flags: flutter
